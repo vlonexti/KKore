@@ -1,0 +1,11 @@
+build/
+build*/
+out/
+.vs/
+kernel/x64/
+kernel/Debug/
+kernel/Release/
+*.user
+*.suo
+*.VC.db
+

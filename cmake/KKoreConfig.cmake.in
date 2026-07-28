@@ -1,0 +1,10 @@
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/KKoreTargets.cmake")
+
+if(TARGET KKore::KKore AND NOT TARGET KKore::Library)
+    add_library(KKore::Library ALIAS KKore::KKore)
+endif()
+
+check_required_components(KKore)
+
