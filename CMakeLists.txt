@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(KKore VERSION 0.1.0 LANGUAGES CXX)
+project(KKore VERSION 0.2.0 LANGUAGES CXX)
 
 if(NOT WIN32)
     message(FATAL_ERROR "KKore supports Windows only.")
@@ -49,10 +49,16 @@ install(DIRECTORY include/KKore DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(DIRECTORY kernel/
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/KKore/kernel
     FILES_MATCHING
+        PATTERN "build" EXCLUDE
         PATTERN "*.cpp"
         PATTERN "*.inf"
         PATTERN "*.md"
         PATTERN "*.vcxproj")
+
+install(DIRECTORY docs/
+    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/KKore/docs)
+install(FILES README.md CHANGELOG.md
+    DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/KKore)
 
 install(EXPORT KKoreTargets
     FILE KKoreTargets.cmake
@@ -73,4 +79,3 @@ install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/KKoreConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/KKoreConfigVersion.cmake"
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/KKore)
-

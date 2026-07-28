@@ -3,9 +3,12 @@
 #include <KKore/Protocol.hpp>
 
 #include <chrono>
+#include <cstddef>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace KKore {
 
@@ -37,6 +40,18 @@ public:
     [[nodiscard]] std::optional<Protocol::VersionResponse> Version() const;
     [[nodiscard]] std::optional<Protocol::PingResponse> Ping(
         ULONGLONG nonce) const;
+    [[nodiscard]]
+    std::optional<Protocol::SystemInformationResponse>
+    SystemInformation() const;
+    [[nodiscard]] std::optional<Protocol::StatisticsResponse>
+    Statistics() const;
+    [[nodiscard]] std::optional<Protocol::Configuration>
+    GetConfiguration() const;
+    bool SetConfiguration(
+        Protocol::LogLevel logLevel,
+        ULONG flags = Protocol::ConfigurationFlagNone) const;
+    [[nodiscard]] std::optional<std::vector<std::byte>> Echo(
+        std::span<const std::byte> data) const;
     [[nodiscard]] bool Compatible() const;
 
     [[nodiscard]] DWORD LastError() const { return m_lastError; }
@@ -44,10 +59,16 @@ public:
 
 private:
     void SetError(DWORD error) const { m_lastError = error; }
+    bool Control(
+        ULONG code,
+        const void* input,
+        DWORD inputSize,
+        void* output,
+        DWORD outputSize,
+        DWORD expectedOutputSize) const;
 
     HANDLE        m_device = INVALID_HANDLE_VALUE;
     mutable DWORD m_lastError = ERROR_SUCCESS;
 };
 
 } // namespace KKore
-

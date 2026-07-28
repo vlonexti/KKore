@@ -1,7 +1,9 @@
 #include <KKore/KKore.hpp>
 
+#include <cstddef>
 #include <iostream>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -24,10 +26,50 @@ int main() {
           "version response ABI size");
     Check(sizeof(Protocol::PingResponse) == 16,
           "ping response ABI size");
+    Check(sizeof(Protocol::SystemInformationResponse) == 32,
+          "system information ABI size");
+    Check(sizeof(Protocol::StatisticsResponse) == 48,
+          "statistics ABI size");
+    Check(sizeof(Protocol::Configuration) == 16,
+          "configuration ABI size");
+    Check(sizeof(Protocol::EchoBuffer) == 264,
+          "echo ABI size");
     Check((Protocol::kIoctlGetVersion & 3u) == METHOD_BUFFERED,
           "version IOCTL uses buffered I/O");
     Check((Protocol::kIoctlPing & 3u) == METHOD_BUFFERED,
           "ping IOCTL uses buffered I/O");
+    Check((Protocol::kIoctlGetSystemInformation & 3u) ==
+              METHOD_BUFFERED,
+          "system information IOCTL uses buffered I/O");
+    Check((Protocol::kIoctlGetStatistics & 3u) == METHOD_BUFFERED,
+          "statistics IOCTL uses buffered I/O");
+    Check((Protocol::kIoctlGetConfiguration & 3u) ==
+              METHOD_BUFFERED,
+          "get configuration IOCTL uses buffered I/O");
+    Check((Protocol::kIoctlSetConfiguration & 3u) ==
+              METHOD_BUFFERED,
+          "set configuration IOCTL uses buffered I/O");
+    Check((Protocol::kIoctlEcho & 3u) == METHOD_BUFFERED,
+          "echo IOCTL uses buffered I/O");
+
+    const Protocol::Configuration validConfiguration{
+        sizeof(Protocol::Configuration),
+        Protocol::LogLevel::Information,
+        Protocol::ConfigurationFlagDebugLogging,
+        0,
+    };
+    Check(Protocol::IsValidConfiguration(validConfiguration),
+          "valid configuration accepted");
+
+    auto invalidConfiguration = validConfiguration;
+    invalidConfiguration.flags = 0x80000000u;
+    Check(!Protocol::IsValidConfiguration(invalidConfiguration),
+          "unknown configuration flags rejected");
+    invalidConfiguration = validConfiguration;
+    invalidConfiguration.logLevel =
+        static_cast<Protocol::LogLevel>(99);
+    Check(!Protocol::IsValidConfiguration(invalidConfiguration),
+          "unknown log level rejected");
 
     Client missing;
     Check(!missing.Connect(L"\\\\.\\KKore-DefinitelyMissing"),
@@ -38,6 +80,21 @@ int main() {
           "version rejects disconnected client");
     Check(missing.LastError() == ERROR_INVALID_HANDLE,
           "disconnected version error");
+    Check(!missing.SystemInformation().has_value(),
+          "system information rejects disconnected client");
+    Check(!missing.Statistics().has_value(),
+          "statistics rejects disconnected client");
+    Check(!missing.GetConfiguration().has_value(),
+          "configuration rejects disconnected client");
+    Check(!missing.SetConfiguration(Protocol::LogLevel::Error),
+          "set configuration rejects disconnected client");
+
+    std::vector<std::byte> oversized(
+        Protocol::kMaximumEchoBytes + 1);
+    Check(!missing.Echo(oversized).has_value(),
+          "oversized echo rejected");
+    Check(missing.LastError() == ERROR_INSUFFICIENT_BUFFER,
+          "oversized echo error");
 
     Client moved(std::move(missing));
     Check(!moved.Connected(), "move preserves invalid state");

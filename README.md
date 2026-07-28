@@ -1,7 +1,7 @@
 # KKore
 
 KKore (KernelKore) is the kernel-side member of the Kore C++20 libraries. This
-initial release establishes a small, versioned, security-conscious interface
+library establishes a versioned, security-conscious interface
 between a Windows kernel driver and a user-mode application.
 
 It currently provides:
@@ -9,6 +9,9 @@ It currently provides:
 - A shared fixed-width IOCTL protocol
 - ABI and semantic version discovery
 - A nonce-based ping capability
+- System, uptime, request, handle, and byte-count telemetry
+- Validated runtime logging configuration
+- A bounded binary echo channel for integration testing
 - An admin/SYSTEM-only WDM driver device
 - Strict `METHOD_BUFFERED` input/output validation
 - A move-only user-mode `KKore::Client`
@@ -53,6 +56,8 @@ if (!client.Compatible())
     return 1;
 
 const auto pong = client.Ping(0x12345678);
+const auto system = client.SystemInformation();
+const auto statistics = client.Statistics();
 ```
 
 ## Build the driver
@@ -85,6 +90,8 @@ See the [overlay-port instructions](packaging/vcpkg/README.md).
 - [Architecture](docs/architecture.md)
 - [Getting started](docs/getting-started.md)
 - [Security model](docs/security.md)
+- [Extending the driver](docs/extending-driver.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 

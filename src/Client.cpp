@@ -1,6 +1,7 @@
 #include <KKore/Client.hpp>
 
 #include <algorithm>
+#include <cstring>
 #include <thread>
 
 namespace KKore {
@@ -76,29 +77,59 @@ void Client::Close() {
     m_device = INVALID_HANDLE_VALUE;
 }
 
-std::optional<Protocol::VersionResponse> Client::Version() const {
+bool Client::Control(
+    ULONG code,
+    const void* input,
+    DWORD inputSize,
+    void* output,
+    DWORD outputSize,
+    DWORD expectedOutputSize) const {
     if (!Connected()) {
         SetError(ERROR_INVALID_HANDLE);
-        return std::nullopt;
+        return false;
+    }
+    if ((inputSize != 0 && !input) ||
+        (outputSize != 0 && !output) ||
+        expectedOutputSize > outputSize) {
+        SetError(ERROR_INVALID_PARAMETER);
+        return false;
     }
 
-    Protocol::VersionResponse response{};
     DWORD returned = 0;
     if (!::DeviceIoControl(
             m_device,
+            code,
+            const_cast<void*>(input),
+            inputSize,
+            output,
+            outputSize,
+            &returned,
+            nullptr)) {
+        SetError(::GetLastError());
+        return false;
+    }
+    if (returned != expectedOutputSize) {
+        SetError(ERROR_INVALID_DATA);
+        return false;
+    }
+
+    SetError(ERROR_SUCCESS);
+    return true;
+}
+
+std::optional<Protocol::VersionResponse> Client::Version() const {
+    Protocol::VersionResponse response{};
+    if (!Control(
             Protocol::kIoctlGetVersion,
             nullptr,
             0,
             &response,
             sizeof(response),
-            &returned,
-            nullptr)) {
-        SetError(::GetLastError());
+            sizeof(response))) {
         return std::nullopt;
     }
 
-    if (returned != sizeof(response) ||
-        response.size != sizeof(response)) {
+    if (response.size != sizeof(response)) {
         SetError(ERROR_INVALID_DATA);
         return std::nullopt;
     }
@@ -109,34 +140,140 @@ std::optional<Protocol::VersionResponse> Client::Version() const {
 
 std::optional<Protocol::PingResponse> Client::Ping(
     ULONGLONG nonce) const {
-    if (!Connected()) {
-        SetError(ERROR_INVALID_HANDLE);
-        return std::nullopt;
-    }
-
     Protocol::PingRequest request{nonce};
     Protocol::PingResponse response{};
-    DWORD returned = 0;
-    if (!::DeviceIoControl(
-            m_device,
+    if (!Control(
             Protocol::kIoctlPing,
             &request,
             sizeof(request),
             &response,
             sizeof(response),
-            &returned,
-            nullptr)) {
-        SetError(::GetLastError());
+            sizeof(response))) {
         return std::nullopt;
     }
 
-    if (returned != sizeof(response) || response.nonce != nonce) {
+    if (response.nonce != nonce) {
         SetError(ERROR_INVALID_DATA);
         return std::nullopt;
     }
 
     SetError(ERROR_SUCCESS);
     return response;
+}
+
+std::optional<Protocol::SystemInformationResponse>
+Client::SystemInformation() const {
+    Protocol::SystemInformationResponse response{};
+    if (!Control(
+            Protocol::kIoctlGetSystemInformation,
+            nullptr,
+            0,
+            &response,
+            sizeof(response),
+            sizeof(response))) {
+        return std::nullopt;
+    }
+    if (response.size != sizeof(response) ||
+        response.processorCount == 0 ||
+        response.pageSize == 0) {
+        SetError(ERROR_INVALID_DATA);
+        return std::nullopt;
+    }
+    return response;
+}
+
+std::optional<Protocol::StatisticsResponse>
+Client::Statistics() const {
+    Protocol::StatisticsResponse response{};
+    if (!Control(
+            Protocol::kIoctlGetStatistics,
+            nullptr,
+            0,
+            &response,
+            sizeof(response),
+            sizeof(response))) {
+        return std::nullopt;
+    }
+    if (response.size != sizeof(response)) {
+        SetError(ERROR_INVALID_DATA);
+        return std::nullopt;
+    }
+    return response;
+}
+
+std::optional<Protocol::Configuration>
+Client::GetConfiguration() const {
+    Protocol::Configuration response{};
+    if (!Control(
+            Protocol::kIoctlGetConfiguration,
+            nullptr,
+            0,
+            &response,
+            sizeof(response),
+            sizeof(response))) {
+        return std::nullopt;
+    }
+    if (!Protocol::IsValidConfiguration(response)) {
+        SetError(ERROR_INVALID_DATA);
+        return std::nullopt;
+    }
+    return response;
+}
+
+bool Client::SetConfiguration(
+    Protocol::LogLevel logLevel,
+    ULONG flags) const {
+    const Protocol::Configuration request{
+        sizeof(Protocol::Configuration),
+        logLevel,
+        flags,
+        0,
+    };
+    if (!Protocol::IsValidConfiguration(request)) {
+        SetError(ERROR_INVALID_PARAMETER);
+        return false;
+    }
+    return Control(
+        Protocol::kIoctlSetConfiguration,
+        &request,
+        sizeof(request),
+        nullptr,
+        0,
+        0);
+}
+
+std::optional<std::vector<std::byte>> Client::Echo(
+    std::span<const std::byte> data) const {
+    if (data.size() > Protocol::kMaximumEchoBytes) {
+        SetError(ERROR_INSUFFICIENT_BUFFER);
+        return std::nullopt;
+    }
+
+    Protocol::EchoBuffer buffer{};
+    buffer.size = sizeof(buffer);
+    buffer.dataLength = static_cast<ULONG>(data.size());
+    if (!data.empty())
+        std::memcpy(buffer.data, data.data(), data.size());
+
+    if (!Control(
+            Protocol::kIoctlEcho,
+            &buffer,
+            sizeof(buffer),
+            &buffer,
+            sizeof(buffer),
+            sizeof(buffer))) {
+        return std::nullopt;
+    }
+    if (buffer.size != sizeof(buffer) ||
+        buffer.dataLength != data.size()) {
+        SetError(ERROR_INVALID_DATA);
+        return std::nullopt;
+    }
+
+    std::vector<std::byte> result(buffer.dataLength);
+    if (!result.empty())
+        std::memcpy(result.data(), buffer.data, result.size());
+    return result;
 }
 
 bool Client::Compatible() const {
