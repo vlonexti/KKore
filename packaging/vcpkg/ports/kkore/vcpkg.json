@@ -1,0 +1,19 @@
+{
+  "name": "kkore",
+  "version": "0.1.0",
+  "description": "Versioned Windows C++20 user/kernel communication library with a secure WDM driver scaffold.",
+  "homepage": "https://github.com/vlonexti/KKore",
+  "license": "MIT",
+  "supports": "windows & !uwp & !arm",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}
+

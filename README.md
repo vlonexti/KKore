@@ -73,6 +73,7 @@ driver signing and an isolated test VM. See
 
 The vcpkg package installs the user-mode client/static library, shared protocol
 headers, and driver scaffold sources. It never installs or loads a driver.
+See the [overlay-port instructions](packaging/vcpkg/README.md).
 
 ## Related libraries
 
@@ -88,4 +89,3 @@ headers, and driver scaffold sources. It never installs or loads a driver.
 ## License
 
 MIT
-
