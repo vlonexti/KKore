@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 - 2026-07-28
+
+- Namespaced bundled ImGui headers so KKore can coexist with standalone ImGui
+  packages in vcpkg.
+
 ## 0.3.0 - 2026-07-28
 
 - Added the user-mode `MenuKit` framework and Win32/D3D11 menu host.
