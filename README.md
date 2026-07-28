@@ -17,6 +17,7 @@ It currently provides:
 - A move-only user-mode `KKore::Client`
 - CMake packaging for the client and protocol
 - A Visual Studio/WDK x64 driver project
+- A bundled Dear ImGui v1.92.9 user-mode menu framework and D3D11 host
 
 It intentionally does **not** implement arbitrary kernel/process memory access,
 driver hiding, unsigned-driver loading, callback removal, security-product
@@ -78,6 +79,7 @@ driver signing and an isolated test VM. See
 
 The vcpkg package installs the user-mode client/static library, shared protocol
 headers, and driver scaffold sources. It never installs or loads a driver.
+Dear ImGui is included in the package and does not need a separate download.
 See the [overlay-port instructions](packaging/vcpkg/README.md).
 
 ## Related libraries
@@ -91,6 +93,7 @@ See the [overlay-port instructions](packaging/vcpkg/README.md).
 - [Getting started](docs/getting-started.md)
 - [Security model](docs/security.md)
 - [Extending the driver](docs/extending-driver.md)
+- [MenuKit and user-mode control panel](docs/menu-kit.md)
 - [Changelog](CHANGELOG.md)
 
 ## License

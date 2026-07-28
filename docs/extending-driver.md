@@ -5,6 +5,16 @@ inside `kernel/` can use documented `ntddk.h` and WDK APIs available to a
 driver targeting the selected Windows version. KKore does not need a wrapper
 for every kernel API.
 
+Custom driver code belongs in `kernel/Extension.cpp`. The core dispatcher calls
+three narrow extension hooks:
+
+- `Initialize` after the secure device exists but before it is published
+- `DeviceControl` for non-core IOCTL codes
+- `Unload` before core device teardown
+
+This keeps custom behavior separate from KKore's validated protocol, security
+descriptor, telemetry, and cleanup path.
+
 ## Add an operation
 
 1. Assign the next function number in `Protocol.hpp`.
@@ -13,7 +23,7 @@ for every kernel API.
    a different method.
 4. Add a capability bit so clients can feature-detect the operation.
 5. Validate every size, enum, flag, count, and arithmetic result in
-   `DeviceControl`.
+   `Extension::DeviceControl`.
 6. Add a typed `KKore::Client` method.
 7. Add ABI and failure-path tests before changing the driver project.
 
@@ -34,6 +44,17 @@ driver, including:
 Add only the facilities the driver needs. PnP, power, DMA, interrupts, and
 hardware resources require a real device contract and cannot be implemented
 correctly as generic “access everything” switches.
+
+## Windows 10 and 11 compatibility
+
+- Compile against the oldest Windows 10 API level you intend to support.
+- Use documented availability guards before calling newer APIs.
+- Keep the shared protocol ABI independent from the OS build number.
+- Feature-detect KKore operations through capability bits.
+- Test each supported Windows release and architecture in a VM.
+- Run Static Driver Verifier, Code Analysis for Drivers, and Driver Verifier.
+- Treat every IRQL, buffer ownership, lifetime, and cancellation rule as part
+  of the public contract.
 
 ## Security boundary
 

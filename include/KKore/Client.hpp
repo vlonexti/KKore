@@ -12,6 +12,13 @@
 
 namespace KKore {
 
+struct DriverSnapshot {
+    Protocol::VersionResponse version;
+    Protocol::SystemInformationResponse system;
+    Protocol::StatisticsResponse statistics;
+    Protocol::Configuration configuration;
+};
+
 /// RAII user-mode connection to a KKore driver device.
 class Client {
 public:
@@ -52,6 +59,8 @@ public:
         ULONG flags = Protocol::ConfigurationFlagNone) const;
     [[nodiscard]] std::optional<std::vector<std::byte>> Echo(
         std::span<const std::byte> data) const;
+    [[nodiscard]] std::optional<DriverSnapshot> Snapshot() const;
+    [[nodiscard]] bool Supports(ULONGLONG capability) const;
     [[nodiscard]] bool Compatible() const;
 
     [[nodiscard]] DWORD LastError() const { return m_lastError; }

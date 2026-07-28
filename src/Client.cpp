@@ -276,6 +276,34 @@ std::optional<std::vector<std::byte>> Client::Echo(
     return result;
 }
 
+std::optional<DriverSnapshot> Client::Snapshot() const {
+    const auto version = Version();
+    if (!version)
+        return std::nullopt;
+    const auto system = SystemInformation();
+    if (!system)
+        return std::nullopt;
+    const auto statistics = Statistics();
+    if (!statistics)
+        return std::nullopt;
+    const auto configuration = GetConfiguration();
+    if (!configuration)
+        return std::nullopt;
+
+    return DriverSnapshot{
+        *version,
+        *system,
+        *statistics,
+        *configuration,
+    };
+}
+
+bool Client::Supports(ULONGLONG capability) const {
+    const auto version = Version();
+    return version &&
+           (version->capabilities & capability) == capability;
+}
+
 bool Client::Compatible() const {
     const auto version = Version();
     return version &&

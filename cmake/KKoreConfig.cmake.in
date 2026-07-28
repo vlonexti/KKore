@@ -7,4 +7,3 @@ if(TARGET KKore::KKore AND NOT TARGET KKore::Library)
 endif()
 
 check_required_components(KKore)
-

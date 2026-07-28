@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 - 2026-07-28
+
+- Added the user-mode `MenuKit` framework and Win32/D3D11 menu host.
+- Bundled Dear ImGui v1.92.9 with no configure-time dependency download.
+- Added custom styling, host initialization hooks, DPI/window controls, text
+  input, drag controls, progress indicators, and badges.
+- Added cached driver snapshots and capability queries for control panels.
+- Added isolated initialize, IOCTL, and unload extension hooks.
+- Expanded Windows 10/11 compatibility and driver-safety guidance.
+
 ## 0.2.0
 
 - Added system information, driver statistics, runtime configuration, and

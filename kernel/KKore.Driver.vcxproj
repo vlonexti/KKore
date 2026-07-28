@@ -84,6 +84,10 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Driver.cpp" />
+    <ClCompile Include="Extension.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Extension.hpp" />
   </ItemGroup>
   <ItemGroup>
     <Inf Include="KKore.inf" />

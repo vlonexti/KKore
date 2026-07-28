@@ -21,6 +21,55 @@ void Check(bool condition, const char* message) {
 int main() {
     using namespace KKore;
 
+#if defined(KKORE_MENU)
+    UI::MenuHost host;
+    Check(!host.Running() && host.Window() == nullptr,
+          "menu host initial state");
+    UI::MenuKit menu;
+    menu.ApplyTheme(UI::ThemePreset::Midnight);
+    Check(menu.AddPage({
+              "driver",
+              "Driver",
+              "Driver control and telemetry",
+              {"status", "configuration"},
+              [] {}}),
+          "menu page registration");
+    Check(!menu.AddPage({
+              "driver",
+              "Duplicate",
+              {},
+              {},
+              [] {}}),
+          "duplicate menu page rejected");
+    Check(menu.PageCount() == 1 &&
+              menu.ActivePage() == "driver" &&
+              menu.SetActivePage("driver") &&
+              !menu.SetActivePage("missing"),
+          "menu navigation model");
+    UI::MenuHostOptions hostOptions;
+    hostOptions.title = L"KKore automated menu test";
+    hostOptions.width = 360;
+    hostOptions.height = 260;
+    hostOptions.resizable = false;
+    hostOptions.vsync = false;
+    hostOptions.dpiAware = true;
+    bool configured = false;
+    bool windowReady = false;
+    hostOptions.windowReady = [&](HWND window) {
+        windowReady = window != nullptr;
+    };
+    hostOptions.configureImGui = [&] {
+        configured = ImGui::GetCurrentContext() != nullptr;
+    };
+    const int hostResult = host.Run([&] {
+        menu.Draw();
+        host.RequestClose();
+    }, hostOptions);
+    Check(hostResult == 0 && !host.Running() &&
+              configured && windowReady,
+          "menu host frame and shutdown");
+#endif
+
     Check(Protocol::kAbiVersion == 1, "protocol ABI version");
     Check(sizeof(Protocol::VersionResponse) == 24,
           "version response ABI size");
@@ -86,6 +135,10 @@ int main() {
           "statistics rejects disconnected client");
     Check(!missing.GetConfiguration().has_value(),
           "configuration rejects disconnected client");
+    Check(!missing.Snapshot().has_value(),
+          "snapshot rejects disconnected client");
+    Check(!missing.Supports(Protocol::CapabilityStatistics),
+          "capability query rejects disconnected client");
     Check(!missing.SetConfiguration(Protocol::LogLevel::Error),
           "set configuration rejects disconnected client");
 

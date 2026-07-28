@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(KKore VERSION 0.2.0 LANGUAGES CXX)
+project(KKore VERSION 0.3.0 LANGUAGES CXX)
 
 if(NOT WIN32)
     message(FATAL_ERROR "KKore supports Windows only.")
@@ -8,6 +8,26 @@ endif()
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 include(CTest)
+
+option(KKORE_MENU "Build the ImGui MenuKit API" ON)
+
+if(KKORE_MENU)
+    set(KKORE_IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui")
+    add_library(kkore_imgui STATIC
+        ${KKORE_IMGUI_DIR}/imgui.cpp
+        ${KKORE_IMGUI_DIR}/imgui_draw.cpp
+        ${KKORE_IMGUI_DIR}/imgui_tables.cpp
+        ${KKORE_IMGUI_DIR}/imgui_widgets.cpp
+        ${KKORE_IMGUI_DIR}/imgui_demo.cpp
+        ${KKORE_IMGUI_DIR}/misc/cpp/imgui_stdlib.cpp
+        ${KKORE_IMGUI_DIR}/backends/imgui_impl_win32.cpp
+        ${KKORE_IMGUI_DIR}/backends/imgui_impl_dx11.cpp)
+    target_include_directories(kkore_imgui PUBLIC
+        $<BUILD_INTERFACE:${KKORE_IMGUI_DIR}>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+    target_compile_definitions(
+        kkore_imgui PUBLIC IMGUI_DISABLE_OBSOLETE_FUNCTIONS)
+endif()
 
 add_library(KKore STATIC src/Client.cpp)
 add_library(KKore::Library ALIAS KKore)
@@ -23,6 +43,13 @@ target_compile_definitions(KKore PUBLIC
     UNICODE
     _UNICODE)
 
+if(KKORE_MENU)
+    target_sources(KKore PRIVATE src/UI/MenuHost.cpp)
+    target_link_libraries(KKore PUBLIC kkore_imgui)
+    target_link_libraries(KKore PUBLIC d3d11 dxgi)
+    target_compile_definitions(KKore PUBLIC KKORE_MENU=1)
+endif()
+
 if(MSVC)
     target_compile_options(KKore PRIVATE /W4 /permissive- /utf-8 /MP)
 endif()
@@ -36,13 +63,27 @@ if(BUILD_TESTING)
     add_test(NAME KKoreTests COMMAND KKoreTests)
 endif()
 
-install(TARGETS KKore
+set(KKORE_EXPORT_TARGETS KKore)
+if(KKORE_MENU)
+    list(APPEND KKORE_EXPORT_TARGETS kkore_imgui)
+endif()
+
+install(TARGETS ${KKORE_EXPORT_TARGETS}
     EXPORT KKoreTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
 install(DIRECTORY include/KKore DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+if(KKORE_MENU)
+    install(
+        DIRECTORY third_party/imgui/
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        FILES_MATCHING PATTERN "*.h")
+    install(
+        FILES third_party/imgui/LICENSE.txt
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/KKore/licenses)
+endif()
 
 # vcpkg and normal installs carry the audited driver scaffold as source. The
 # kernel binary itself must be built and signed with the WDK by its owner.
@@ -51,13 +92,14 @@ install(DIRECTORY kernel/
     FILES_MATCHING
         PATTERN "build" EXCLUDE
         PATTERN "*.cpp"
+        PATTERN "*.hpp"
         PATTERN "*.inf"
         PATTERN "*.md"
         PATTERN "*.vcxproj")
 
 install(DIRECTORY docs/
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/KKore/docs)
-install(FILES README.md CHANGELOG.md
+install(FILES README.md CHANGELOG.md LICENSE
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/KKore)
 
 install(EXPORT KKoreTargets

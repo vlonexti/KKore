@@ -4,6 +4,8 @@
 
 #include <KKore/Protocol.hpp>
 
+#include "Extension.hpp"
+
 // Unique class GUID for IoCreateDeviceSecure.
 DEFINE_GUID(
     GUID_DEVCLASS_KKORE,
@@ -316,13 +318,34 @@ NTSTATUS DeviceControl(PDEVICE_OBJECT, PIRP irp) {
                 irp, STATUS_SUCCESS, sizeof(*response));
         }
 
-        default:
+        default: {
+            if ((code & 3u) != METHOD_BUFFERED) {
+                return CompleteIoctl(
+                    irp, STATUS_INVALID_DEVICE_REQUEST);
+            }
+            ULONG_PTR information = 0;
+            const NTSTATUS status =
+                KKore::Kernel::Extension::DeviceControl(
+                    code,
+                    buffer,
+                    inputLength,
+                    outputLength,
+                    information);
+            if (information > outputLength) {
+                return CompleteIoctl(
+                    irp, STATUS_INVALID_BUFFER_SIZE);
+            }
             return CompleteIoctl(
-                irp, STATUS_INVALID_DEVICE_REQUEST);
+                irp,
+                status,
+                NT_SUCCESS(status) ? information : 0);
+        }
     }
 }
 
 void Unload(PDRIVER_OBJECT driver) {
+    KKore::Kernel::Extension::Unload(driver);
+
     UNICODE_STRING symbolicLink{};
     RtlInitUnicodeString(
         &symbolicLink, KKore::Protocol::kDosDeviceName);
@@ -337,7 +360,6 @@ void Unload(PDRIVER_OBJECT driver) {
 extern "C" NTSTATUS DriverEntry(
     PDRIVER_OBJECT driver,
     PUNICODE_STRING registryPath) {
-    UNREFERENCED_PARAMETER(registryPath);
     g_runtime.startInterruptTime100ns =
         KeQueryInterruptTime();
     g_runtime.logLevel = static_cast<LONG>(
@@ -374,11 +396,20 @@ extern "C" NTSTATUS DriverEntry(
 
     device->Flags |= DO_BUFFERED_IO;
 
+    status = KKore::Kernel::Extension::Initialize(
+        driver, device, registryPath);
+    if (!NT_SUCCESS(status)) {
+        KKore::Kernel::Extension::Unload(driver);
+        IoDeleteDevice(device);
+        return status;
+    }
+
     UNICODE_STRING symbolicLink{};
     RtlInitUnicodeString(
         &symbolicLink, KKore::Protocol::kDosDeviceName);
     status = IoCreateSymbolicLink(&symbolicLink, &deviceName);
     if (!NT_SUCCESS(status)) {
+        KKore::Kernel::Extension::Unload(driver);
         IoDeleteDevice(device);
         return status;
     }

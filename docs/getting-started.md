@@ -22,6 +22,11 @@ ctest --test-dir build -C Release --output-on-failure
 - A valid development/test or production signing workflow
 - Kernel debugging for driver development
 
+The project targets the documented Windows 10 driver API surface and is
+compatible with Windows 10 and Windows 11 when rebuilt with a WDK/SDK supported
+for the target release. Do not reuse a production driver binary across systems
+without testing and signing it for the intended deployment policy.
+
 Build:
 
 ```powershell
@@ -32,6 +37,10 @@ msbuild kernel/KKore.Driver.vcxproj `
 
 KKore does not change boot policy, enable test signing, install certificates,
 register services, or load drivers for you.
+
+No kernel framework can promise that extension code will never crash Windows.
+Use Driver Verifier, checked return values, static analysis, kernel debugging,
+and snapshot-enabled virtual machines before deploying a driver.
 
 ## Connect
 

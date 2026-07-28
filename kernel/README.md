@@ -29,3 +29,6 @@ kernel debugging.
 The source is normal WDM code and may be extended with documented WDK APIs.
 See [`../docs/extending-driver.md`](../docs/extending-driver.md) for the
 protocol and validation workflow.
+
+Put custom initialization, IOCTL dispatch, and teardown in `Extension.cpp`.
+The default extension handles nothing and fails unknown requests closed.
