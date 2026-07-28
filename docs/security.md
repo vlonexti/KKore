@@ -12,6 +12,8 @@ Kernel code expands the impact of every bug. KKore starts deliberately small.
   operations.
 - Unknown operations fail closed.
 - The client checks returned byte counts, structure sizes, nonces, and ABI.
+- Mutable settings accept only known enum values and capability flags.
+- The echo path is fixed at 256 bytes and clears the response before copying.
 
 ## Development rules
 
@@ -27,4 +29,3 @@ Kernel code expands the impact of every bug. KKore starts deliberately small.
 
 KKore is not a rootkit framework, vulnerable-driver loader, anti-cheat bypass,
 EDR bypass, or unsigned-driver loader. Those capabilities are out of scope.
-

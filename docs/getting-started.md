@@ -47,5 +47,12 @@ if (!version ||
     version->abiVersion != KKore::Protocol::kAbiVersion) {
     return 1;
 }
-```
 
+const auto system = client.SystemInformation();
+const auto statistics = client.Statistics();
+if (!system || !statistics)
+    return 1;
+
+client.SetConfiguration(
+    KKore::Protocol::LogLevel::Information);
+```
