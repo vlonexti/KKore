@@ -1,6 +1,6 @@
 {
   "name": "kkore",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Versioned Windows C++20 user/kernel communication library with a secure WDM driver scaffold.",
   "homepage": "https://github.com/vlonexti/KKore",
   "license": "MIT",
